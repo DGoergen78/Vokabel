@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12111c">
+<title>Vokabeltrainer · Français</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#12111c;--surf:#1c1b28;--card:#231f35;--bdr:#332e4a;
+  --a1:#c9a0ff;--a2:#5dffc8;--a3:#ffca58;
+  --ok:#5dffc8;--err:#ff6b6b;--txt:#ede8ff;--muted:#7a7299;
+  --r:14px;--sb:env(safe-area-inset-bottom,0px)
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'IBM Plex Mono',monospace;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:0 16px calc(28px + var(--sb));overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 15% 0%,rgba(201,160,255,.09) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 40% at 85% 100%,rgba(93,255,200,.06) 0%,transparent 60%)}
+.wrap{position:relative;z-index:1;width:100%;max-width:520px}
+
+header{padding:28px 0 18px;text-align:center}
+.logo{font-family:'Playfair Display',serif;font-size:clamp(1.7rem,7vw,2.4rem);font-weight:700;letter-spacing:-.5px;line-height:1.1;
+  background:linear-gradient(130deg,var(--a1) 30%,var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo em{font-style:italic;font-weight:400}
+.tagline{margin-top:5px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.prog-track{flex:1;height:3px;background:var(--bdr);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1);width:0%}
+.prog-txt{font-size:.65rem;color:var(--muted);white-space:nowrap}
+
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surf);border:1px solid var(--bdr);border-radius:99px;padding:4px 13px;font-size:.65rem;color:var(--muted);margin-bottom:12px}
+.chip .val{color:var(--a2);font-weight:500}
+
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:4px 10px;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;font-weight:500;margin-bottom:12px}
+.badge.mc  {background:rgba(201,160,255,.12);color:var(--a1);border:1px solid rgba(201,160,255,.2)}
+.badge.type{background:rgba(93,255,200,.1);  color:var(--a2);border:1px solid rgba(93,255,200,.2)}
+.badge.art {background:rgba(255,202,88,.1);  color:var(--a3);border:1px solid rgba(255,202,88,.2)}
+.badge.fill{background:rgba(255,107,107,.08);color:#ff9e9e;  border:1px solid rgba(255,107,107,.2)}
+
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:22px 18px 18px;margin-bottom:12px;animation:slideUp .3s cubic-bezier(.4,0,.2,1) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.q-label{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.q-word{font-family:'Playfair Display',serif;font-size:clamp(1.35rem,5.5vw,1.9rem);font-weight:700;line-height:1.25;margin-bottom:3px}
+.q-hint{font-size:.68rem;color:var(--muted);margin-bottom:20px}
+
+/* MC */
+.mc-grid{display:grid;gap:9px}
+.mc-btn{background:var(--surf);border:1.5px solid var(--bdr);border-radius:12px;padding:13px 14px;min-height:52px;
+  color:var(--txt);font-family:'IBM Plex Mono',monospace;font-size:.82rem;text-align:left;cursor:pointer;
+  display:flex;align-items:center;gap:11px;transition:border-color .15s,background .15s,transform .1s;
+  -webkit-user-select:none;user-select:none}
+.mc-btn:active:not(:disabled){transform:scale(.98)}
+.mc-btn .ltr{width:27px;height:27px;border-radius:7px;background:var(--bdr);display:flex;align-items:center;
+  justify-content:center;font-size:.65rem;font-weight:500;flex-shrink:0;transition:background .15s,color .15s}
+.mc-btn.correct{border-color:var(--ok);background:rgba(93,255,200,.07)}
+.mc-btn.correct .ltr{background:var(--ok);color:#0a1a14}
+.mc-btn.wrong{border-color:var(--err);background:rgba(255,107,107,.07)}
+.mc-btn.wrong .ltr{background:var(--err);color:#fff}
+.mc-btn:disabled{cursor:default}
+
+/* ARTICLE */
+.art-noun{font-family:'Playfair Display',serif;font-size:clamp(1.3rem,5vw,1.75rem);font-weight:700;margin-bottom:18px;color:var(--a3);text-align:center}
+.art-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.art-btn{background:var(--surf);border:1.5px solid var(--bdr);border-radius:12px;padding:15px 10px;min-height:58px;
+  color:var(--txt);font-family:'Playfair Display',serif;font-size:1.1rem;font-style:italic;
+  cursor:pointer;text-align:center;transition:border-color .15s,background .15s,transform .1s,color .15s;
+  -webkit-user-select:none;user-select:none}
+.art-btn:active:not(:disabled){transform:scale(.97)}
+.art-btn.correct{border-color:var(--ok);background:rgba(93,255,200,.07);color:var(--ok)}
+.art-btn.wrong{border-color:var(--err);background:rgba(255,107,107,.07);color:var(--err)}
+.art-btn.reveal{border-color:var(--ok);color:var(--ok)}
+.art-btn:disabled{cursor:default}
+
+/* TYPING + FILL — shared input style */
+.inp-wrap{position:relative}
+.txt-inp{
+  width:100%;background:var(--surf);border:1.5px solid var(--bdr);border-radius:12px;
+  padding:14px 52px 14px 15px;color:var(--txt);
+  font-family:'IBM Plex Mono',monospace;font-size:16px;
+  outline:none;transition:border-color .15s,background .15s;
+  -webkit-appearance:none;appearance:none;
+  /* prevent iOS from doing anything weird */
+  -webkit-text-size-adjust:100%
+}
+.txt-inp:focus{border-color:var(--a1)}
+.txt-inp.ok {border-color:var(--ok);background:rgba(93,255,200,.05)}
+.txt-inp.err{border-color:var(--err);background:rgba(255,107,107,.05)}
+.txt-inp:disabled{opacity:.7}
+.go-btn{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:linear-gradient(135deg,var(--a1),var(--a2));
+  border:none;border-radius:8px;width:34px;height:34px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;-webkit-user-select:none;user-select:none;flex-shrink:0
+}
+.go-btn:active{opacity:.75}
+.inp-hint{font-size:.7rem;min-height:20px;margin-top:8px;color:var(--muted)}
+.inp-hint.ok {color:var(--ok)}
+.inp-hint.err{color:var(--err)}
+
+/* FEEDBACK */
+.fb{display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;font-size:.76rem;margin-top:10px}
+.fb.show{display:flex;animation:fadeIn .2s both}
+.fb.ok {background:rgba(93,255,200,.09);color:var(--ok);border:1px solid rgba(93,255,200,.2)}
+.fb.err{background:rgba(255,107,107,.09);color:var(--err);border:1px solid rgba(255,107,107,.2)}
+.fb strong{font-weight:500}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* NEXT */
+.btn-next{width:100%;padding:15px;min-height:52px;background:linear-gradient(135deg,var(--a1),var(--a2));
+  border:none;border-radius:12px;color:#120e1c;font-family:'IBM Plex Mono',monospace;
+  font-size:.88rem;font-weight:500;cursor:pointer;letter-spacing:.04em;
+  display:none;-webkit-user-select:none;user-select:none;transition:opacity .15s,transform .1s}
+.btn-next:active{opacity:.9;transform:scale(.99)}
+.btn-next.show{display:block;animation:fadeIn .2s both}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;align-items:center;text-align:center;padding:42px 16px 20px;animation:slideUp .35s cubic-bezier(.4,0,.2,1) both}
+.screen.on{display:flex}
+.s-icon{font-size:3.4rem;margin-bottom:16px;line-height:1}
+.s-title{font-family:'Playfair Display',serif;font-size:clamp(1.65rem,6vw,2.3rem);font-weight:700;margin-bottom:8px;
+  background:linear-gradient(130deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.s-sub{color:var(--muted);font-size:.76rem;line-height:1.8;max-width:320px;margin-bottom:26px}
+.s-sub strong{color:var(--txt)}
+
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:26px;width:100%;max-width:340px}
+.res-box{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:13px 8px;text-align:center}
+.res-v{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;line-height:1;margin-bottom:4px}
+.res-l{font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.res-box.good .res-v{color:var(--ok)}
+.res-box.mid  .res-v{color:var(--a3)}
+.res-box.bad  .res-v{color:var(--err)}
+
+.btn-big{padding:15px 42px;min-height:52px;min-width:190px;background:linear-gradient(135deg,var(--a1),var(--a2));
+  border:none;border-radius:12px;color:#120e1c;font-family:'IBM Plex Mono',monospace;
+  font-size:.88rem;font-weight:500;cursor:pointer;letter-spacing:.05em;
+  box-shadow:0 0 28px rgba(201,160,255,.18);transition:opacity .15s,transform .12s;
+  -webkit-user-select:none;user-select:none}
+.btn-big:active{opacity:.9;transform:scale(.98)}
+
+#qa{display:none;width:100%}
+#qa.on{display:block}
+
+.loading{text-align:center;color:var(--muted);font-size:.8rem;padding:40px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">Vokabel<em>trainer</em></div>
+  <div class="tagline">Deutsch → Français · 10 Fragen</div>
+</header>
+
+<!-- START -->
+<div class="screen on" id="s-start">
+  <div class="s-icon">🇫🇷</div>
+  <div class="s-title">Prêt à apprendre?</div>
+  <div class="s-sub">Jede Runde: <strong>10 zufällige Vokabeln</strong> aus deiner Liste.<br>
+    Vier Aufgabentypen:<br>
+    <strong>Multiple-Choice · Tippen · Artikel · Lückentext</strong></div>
+  <div id="load-status" class="loading" style="display:none"></div>
+  <button class="btn-big" id="btn-start">Runde starten →</button>
+</div>
+
+<!-- END -->
+<div class="screen" id="s-end">
+  <div class="s-icon" id="e-icon">🎉</div>
+  <div class="s-title" id="e-title">Fertig!</div>
+  <div class="res-grid">
+    <div class="res-box" id="rb-pts"><div class="res-v" id="rv-pts">0</div><div class="res-l">Punkte</div></div>
+    <div class="res-box good"><div class="res-v" id="rv-ok">0</div><div class="res-l">Richtig</div></div>
+    <div class="res-box bad"><div class="res-v" id="rv-err">0</div><div class="res-l">Falsch</div></div>
+  </div>
+  <div class="s-sub" id="e-msg"></div>
+  <button class="btn-big" id="btn-restart">Neue Runde →</button>
+</div>
+
+<!-- QUIZ -->
+<div id="qa">
+  <div class="prog-row">
+    <div class="prog-track"><div class="prog-fill" id="pf"></div></div>
+    <div class="prog-txt" id="pl">0 / 10</div>
+  </div>
+  <div class="chip">Punkte: <span class="val" id="sc">0</span></div>
+
+  <div class="card" id="qcard">
+    <div class="badge mc" id="tbadge">● Multiple Choice</div>
+    <div class="q-label">Wie heißt das auf Französisch?</div>
+    <div class="q-word" id="qw">–</div>
+    <div class="q-hint" id="qh"></div>
+
+    <!-- MC -->
+    <div class="mc-grid" id="mc-area"></div>
+
+    <!-- Article -->
+    <div id="art-area" style="display:none">
+      <div class="art-noun" id="art-noun"></div>
+      <div class="art-grid" id="art-grid"></div>
+    </div>
+
+    <!-- Typing -->
+    <div class="inp-wrap" id="type-area" style="display:none">
+      <input class="txt-inp" id="tinp" type="text"
+        placeholder="Auf Französisch eingeben…"
+        autocomplete="off" autocorrect="off" autocapitalize="off"
+        spellcheck="false" enterkeyhint="done">
+      <button class="go-btn" id="tgo" type="button">↵</button>
+      <div class="inp-hint" id="th"></div>
+    </div>
+
+    <!-- Fill -->
+    <div id="fill-area" style="display:none">
+      <div style="font-size:.7rem;color:var(--muted);margin-bottom:8px">Auf Französisch:</div>
+      <div class="inp-wrap">
+        <input class="txt-inp" id="finp" type="text"
+          placeholder="Übersetzung eingeben…"
+          autocomplete="off" autocorrect="off" autocapitalize="off"
+          spellcheck="false" enterkeyhint="done">
+        <button class="go-btn" id="fgo" type="button">↵</button>
+      </div>
+      <div class="inp-hint" id="fh"></div>
+    </div>
+
+    <div class="fb" id="fb"></div>
+  </div>
+
+  <button class="btn-next" id="btn-next" type="button">Weiter →</button>
+</div>
+
+</div><!-- .wrap -->
+
+<script>
+// ── HELPERS ──────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const shuffle = a => {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = 0 | Math.random() * (i + 1);
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+};
+const norm = s => s.toLowerCase()
+  .replace(/[àáâä]/g,'a').replace(/[éèêë]/g,'e').replace(/[îï]/g,'i')
+  .replace(/[ôö]/g,'o').replace(/[ùûü]/g,'u').replace(/ç/g,'c')
+  .replace(/[''`]/g,"'").replace(/\s+/g,' ').trim();
+
+// ── LOAD VOCAB ───────────────────────────────────────
+let vocab = [];
+const ART_RE = /^(le|la|les|un|une)\s+(.+)$/i;
+const ART_CHOICES = ['le','la','les','un','une'];
+
+async function loadVocab() {
+  $('load-status').style.display = 'block';
+  try {
+    const res = await fetch('vokabeln.json');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw = await res.json();
+    vocab = raw.map(v => {
+      const m = v.fr.match(ART_RE);
+      return m ? { ...v, _art: m[1].toLowerCase(), _noun: m[2] }
+               : { ...v, _art: null, _noun: null };
+    });
+    $('load-status').style.display = 'none';
+    $('btn-start').style.display = '';
+  } catch(e) {
+    $('load-status').textContent = '⚠ vokabeln.json nicht gefunden. Öffne die Datei über einen lokalen Webserver (z.B. VS Code Live Server).';
+  }
+}
+
+// ── STATE ────────────────────────────────────────────
+const N = 10;
+let round = [], types = [], cur = 0, pts = 0, okN = 0, errN = 0, dead = false;
+
+// ── TYPE ASSIGNMENT ──────────────────────────────────
+function assignTypes(items) {
+  const nounIdxs = shuffle(
+    items.reduce((a, v, i) => { if (v._art) a.push(i); return a; }, [])
+  );
+  const t = new Array(N).fill(null);
+  const artCount = Math.min(3, nounIdxs.length);
+  for (let k = 0; k < artCount; k++) t[nounIdxs[k]] = 'art';
+  const pool = shuffle(['mc','mc','mc','type','type','fill','fill']);
+  let pi = 0;
+  for (let i = 0; i < N; i++) if (!t[i]) t[i] = pool[pi++] || 'mc';
+  return t;
+}
+
+// ── ROUND ────────────────────────────────────────────
+function startRound() {
+  round = shuffle(vocab).slice(0, N);
+  types = assignTypes(round);
+  cur = 0; pts = 0; okN = 0; errN = 0;
+  $('sc').textContent = '0';
+  $('s-start').classList.remove('on');
+  $('s-end').classList.remove('on');
+  $('qa').classList.add('on');
+  showQ();
+}
+
+// ── SHOW QUESTION ────────────────────────────────────
+function showQ() {
+  dead = false;
+  const item = round[cur], type = types[cur];
+  updateProg();
+
+  // reset feedback + next button
+  $('fb').className = 'fb';
+  $('fb').innerHTML = '';
+  $('btn-next').classList.remove('show');
+
+  // hide all input areas
+  ['mc-area','art-area','type-area','fill-area'].forEach(id => $(id).style.display = 'none');
+
+  // reset typing inputs
+  const tinp = $('tinp');
+  tinp.value = ''; tinp.className = 'txt-inp'; tinp.disabled = false;
+  $('th').textContent = ''; $('th').className = 'inp-hint';
+
+  const finp = $('finp');
+  finp.value = ''; finp.className = 'txt-inp'; finp.disabled = false;
+  $('fh').textContent = ''; $('fh').className = 'inp-hint';
+
+  $('qw').textContent = item.de;
+
+  const badge = $('tbadge');
+
+  if (type === 'mc') {
+    badge.className = 'badge mc'; badge.textContent = '● Multiple Choice';
+    $('qh').textContent = 'Wähle die richtige Übersetzung:';
+    buildMC(item);
+  } else if (type === 'type') {
+    badge.className = 'badge type'; badge.textContent = '⌨ Eingabe';
+    $('qh').textContent = 'Tippe die französische Übersetzung:';
+    $('type-area').style.display = 'block';
+    setTimeout(() => tinp.focus(), 100);
+  } else if (type === 'art') {
+    badge.className = 'badge art'; badge.textContent = '✦ Artikel';
+    $('qh').textContent = 'Welcher Artikel gehört zu diesem Nomen?';
+    buildArt(item);
+  } else {
+    badge.className = 'badge fill'; badge.textContent = '✎ Lückentext';
+    $('qh').textContent = 'Tippe die vollständige Übersetzung:';
+    $('fill-area').style.display = 'block';
+    setTimeout(() => finp.focus(), 100);
+  }
+}
+
+// ── MULTIPLE CHOICE ───────────────────────────────────
+function buildMC(item) {
+  const area = $('mc-area');
+  area.style.display = 'grid';
+  area.innerHTML = '';
+  const opts = shuffle([item, ...shuffle(vocab.filter(v => v.fr !== item.fr)).slice(0, 3)]);
+  opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mc-btn';
+    b.innerHTML = `<span class="ltr">${'ABCD'[i]}</span><span>${opt.fr}</span>`;
+    b.dataset.ok = opt.fr === item.fr ? '1' : '0';
+    b.addEventListener('click', () => doMC(b, item));
+    area.appendChild(b);
+  });
+}
+
+function doMC(btn, item) {
+  if (dead) return;
+  dead = true;
+  const ok = btn.dataset.ok === '1';
+  document.querySelectorAll('.mc-btn').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.ok === '1') b.classList.add('correct');
+    else if (b === btn && !ok) b.classList.add('wrong');
+  });
+  commit(ok, item.fr);
+}
+
+// ── ARTICLE ───────────────────────────────────────────
+function buildArt(item) {
+  $('art-area').style.display = 'block';
+  $('art-noun').textContent = item._noun;
+  const grid = $('art-grid');
+  grid.innerHTML = '';
+  const opts = shuffle([item._art, ...shuffle(ART_CHOICES.filter(a => a !== item._art)).slice(0, 3)]);
+  opts.forEach(art => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'art-btn';
+    b.textContent = art;
+    b.dataset.art = art;
+    b.addEventListener('click', () => doArt(b, item));
+    grid.appendChild(b);
+  });
+}
+
+function doArt(btn, item) {
+  if (dead) return;
+  dead = true;
+  const ok = btn.dataset.art === item._art;
+  document.querySelectorAll('.art-btn').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.art === item._art) b.classList.add(ok && b === btn ? 'correct' : 'reveal');
+    else if (b === btn && !ok) b.classList.add('wrong');
+  });
+  commit(ok, item.fr);
+}
+
+// ── TYPING ────────────────────────────────────────────
+function doType() {
+  if (dead) return;
+  const item = round[cur];
+  const val = $('tinp').value.trim();
+  if (!val) return;
+  dead = true;
+  const ok = norm(val) === norm(item.fr);
+  $('tinp').className = 'txt-inp ' + (ok ? 'ok' : 'err');
+  $('tinp').disabled = true;
+  $('th').className = 'inp-hint ' + (ok ? 'ok' : 'err');
+  $('th').textContent = ok ? '✓ Parfait!' : '✗ Richtig: ' + item.fr;
+  commit(ok, item.fr, true);
+}
+
+// ── FILL ─────────────────────────────────────────────
+function doFill() {
+  if (dead) return;
+  const item = round[cur];
+  const val = $('finp').value.trim();
+  if (!val) return;
+  dead = true;
+  const ok = norm(val) === norm(item.fr);
+  $('finp').className = 'txt-inp ' + (ok ? 'ok' : 'err');
+  $('finp').disabled = true;
+  $('fh').className = 'inp-hint ' + (ok ? 'ok' : 'err');
+  $('fh').textContent = ok ? '✓ Richtig!' : '✗ Richtig: ' + item.fr;
+  commit(ok, item.fr, true);
+}
+
+// ── COMMIT RESULT ─────────────────────────────────────
+function commit(ok, answer, skipFB = false) {
+  if (ok) { pts += 10; okN++; } else { errN++; }
+  $('sc').textContent = pts;
+  if (!skipFB) {
+    const fb = $('fb');
+    fb.className = 'fb show ' + (ok ? 'ok' : 'err');
+    fb.innerHTML = ok
+      ? '✓ <strong>Richtig!</strong>'
+      : `✗ Falsch. Richtig: <strong>${answer}</strong>`;
+  }
+  $('btn-next').classList.add('show');
+  $('btn-next').textContent = cur < N - 1 ? 'Weiter →' : 'Ergebnis →';
+}
+
+// ── PROGRESS ──────────────────────────────────────────
+function updateProg() {
+  $('pf').style.width = (cur / N * 100) + '%';
+  $('pl').textContent = cur + ' / ' + N;
+}
+
+// ── END ───────────────────────────────────────────────
+function endRound() {
+  $('qa').classList.remove('on');
+  $('s-end').classList.add('on');
+  const pct = okN / N * 100;
+  $('rv-pts').textContent = pts;
+  $('rv-ok').textContent  = okN;
+  $('rv-err').textContent = errN;
+  $('rb-pts').className = 'res-box ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
+  const rows = [
+    [100, '🏆', 'Perfekt!',       'Alle 10 richtig – Incroyable!'],
+    [80,  '🎉', 'Super!',         `${okN}/10 richtig. Très bien!`],
+    [60,  '👍', 'Gut gemacht!',   `${okN}/10 richtig. Encore un peu!`],
+    [40,  '📚', 'Weiter üben!',   `${okN}/10 richtig. Mehr Übung hilft!`],
+    [-1,  '💪', 'Nicht aufgeben!',`Nur ${okN}/10 richtig. Nochmal!`],
+  ];
+  const [, icon, title, msg] = rows.find(([t]) => pct > t) || rows[4];
+  $('e-icon').textContent  = icon;
+  $('e-title').textContent = title;
+  $('e-msg').textContent   = msg;
+}
+
+// ── EVENTS ────────────────────────────────────────────
+$('btn-start').addEventListener('click', startRound);
+$('btn-restart').addEventListener('click', startRound);
+
+$('btn-next').addEventListener('click', () => {
+  cur++;
+  if (cur >= N) { endRound(); return; }
+  const c = $('qcard');
+  c.style.animation = 'none';
+  requestAnimationFrame(() => { c.style.animation = ''; showQ(); });
+});
+
+$('tgo').addEventListener('click', doType);
+$('tinp').addEventListener('keydown', e => { if (e.key === 'Enter') doType(); });
+
+$('fgo').addEventListener('click', doFill);
+$('finp').addEventListener('keydown', e => { if (e.key === 'Enter') doFill(); });
+
+// ── INIT ──────────────────────────────────────────────
+loadVocab();
+</script>
+</body>
+</html>
